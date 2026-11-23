@@ -27,7 +27,7 @@ public class ChunkAssignModelSystem : AppSystem
     {
         _query.ForEach((entity, ref chunkComp) =>
         {
-            if (chunkComp.ToBeUnloaded) return;
+            if (chunkComp.Chunk.ToBeUnloaded) return;
 
             var pos = chunkComp.Chunk.Position;
             var graphicLink = new ChunkGraphicComponent

@@ -9,6 +9,7 @@ public static class Enjune
 
     static Enjune()
     {
+        Logger.Logger.RegisterNamespaceToDomain(Assembly, nameof(Logger), Logger.Logger.Domain.Logger);
         Logger.Logger.RegisterNamespaceToDomain(Assembly, "", Logger.Logger.Domain.Enjune);
         Logger.Logger.RegisterNamespaceToDomain(Assembly, nameof(KitStart.TAAL), Logger.Logger.Domain.Assets);
         Logger.Logger.RegisterNamespaceToDomain(Assembly, nameof(Ecs), Logger.Logger.Domain.Ecs);
@@ -23,10 +24,11 @@ public static class Enjune
             Logger.Logger.Error(typeof(Enjune), error);
         }
         app.Dispose();
-        
+        Logger.Logger.StopParallelWorker();
         // to catch forgotten disposables
         GC.Collect();
         GC.WaitForPendingFinalizers();
+        Logger.Logger.Info(typeof(Enjune), "App stopped");
     }
 
     private static Error? RunUntilError(IApp app)

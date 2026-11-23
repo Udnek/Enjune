@@ -23,7 +23,7 @@ public class ChunkUnloadSystem : AppSystem
         var chunkWorld = App.ChunkWorld;
         _query.ForEach((entity, ref chunkComp) =>
         {
-            if (!chunkComp.ToBeUnloaded) return;
+            if (!chunkComp.Chunk.ToBeUnloaded) return;
             chunkWorld.Unload(chunkComp.Chunk.Position);
             _world.AddEntityComponent(entity, new ToBeRemovedRequest());
         });

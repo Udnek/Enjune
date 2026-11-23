@@ -8,11 +8,6 @@ public static partial class Logger
     private static readonly List<(Assembly Assembly, string Namespace, Domain domain)> NamespaceToDomain = [];
     private static readonly HashSet<Domain> EnabledDebugDomains = [];
     
-    static Logger()
-    {
-        RegisterNamespaceToDomain(Enjune.Assembly, nameof(Logger), Domain.Logger);
-    }
-    
     // registering domain
     public static void RegisterTypeToDomain(Type type, Domain domain)
     {

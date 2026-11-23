@@ -41,9 +41,6 @@ public readonly record struct ResultOrError<T>
     /// if (resultOrError.GetIsFailed(out var result, out var error))
     ///     return "can not init: " + error
     /// </summary>
-    /// <param name="value"></param>
-    /// <param name="error"></param>
-    /// <returns></returns>
     public bool GetIsFailed([MaybeNullWhen(true)] out T value, out Error? error)
     {
         value = _value;

@@ -22,6 +22,7 @@ public abstract class ConcurrentWorker<TJobKey, TIn, TOut> : AbstractDisposable 
         _pendingJobs = new(new ConcurrentQueue<(TJobKey Key, ulong Generation, TIn Input)>());
     
     private SemaphoreSlim? _taskSlots;
+    private int _maxParallelWorkers;
     private Task? _dispatcherTask;
     private CancellationTokenSource? _dispatcherCanceller;
     
@@ -35,6 +36,7 @@ public abstract class ConcurrentWorker<TJobKey, TIn, TOut> : AbstractDisposable 
             return;
         }
 
+        _maxParallelWorkers = maxParallelWorkers;
         _taskSlots = new(maxParallelWorkers, maxParallelWorkers);
         _dispatcherCanceller = new CancellationTokenSource();
         _dispatcherTask = Task.Run(async () =>
@@ -64,13 +66,21 @@ public abstract class ConcurrentWorker<TJobKey, TIn, TOut> : AbstractDisposable 
             return;
         }
 
+        // cancel
         _dispatcherCanceller!.Cancel();
+        // wait for dispatcher
         _dispatcherTask!.Wait();
+        // wait for tasks to finish 
+        for (int _ = 0; _ < _maxParallelWorkers; _++)
+            _taskSlots!.Wait();
         
+        // dispose
         _dispatcherCanceller.Dispose();
         _taskSlots!.Dispose();
         _dispatcherTask = null;
         _dispatcherCanceller = null;
+        
+        Logger.Logger.Info(this, "Successfully stopped");
     }
     
     public bool HasStarted => _dispatcherTask != null;

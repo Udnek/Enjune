@@ -19,7 +19,7 @@ public class ChunkUnloadMarkerSystem : AppSystem
     {
         _query.ForEach((_, ref chunkComp) =>
         {
-            chunkComp.ToBeUnloaded = true;
+            chunkComp.Chunk.ToBeUnloaded = true;
         });
     }
 }

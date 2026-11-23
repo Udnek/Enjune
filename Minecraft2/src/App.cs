@@ -100,7 +100,7 @@ public class App : AbstractDisposable, IApp
         {
             Sensitivity =  0.2f,
             Speed = 60,
-            Position = (Chunk.Size.X/2f, 100, Chunk.Size.X/2f)
+            Position = (Chunk.Size.X/2f, 250, Chunk.Size.X/2f)
         };
         
         // world load
@@ -110,8 +110,8 @@ public class App : AbstractDisposable, IApp
             PlayerEntity = World.AddEntity(new Entity.Assembly()
                 .AddComponent(new ChunkLoader
                 {
-                    HorizontalRadius = 16,
-                    VerticalRadius = 1
+                    HorizontalBlocksRadius = 500,
+                    VerticalChunksRadius = 1
                 })
                 .AddComponent(new Transform()));
 
@@ -171,31 +171,31 @@ public class App : AbstractDisposable, IApp
             return transform;
         });
         
-        if (InputHandler.IsLongPressed(KeyCode.P))
-        {
-            Logger.Debug(this, $"Look dir: {FlyingController.Direction}");
-        }
-
         if (InputHandler.IsLongPressed(KeyCode.LeftMouseButton))
         {
             if (ChunkWorld.TryTraceBlock(FlyingController.Position, FlyingController.Direction, 10,
-                    out BlockPos hitPos, out _, out var hitChunk, out _))
+                    out BlockPos globalHitPos, out _, out var hitChunk, out _))
             {
-                Logger.Debug(this, $"break at {hitPos}");
-                hitChunk.BlockLayer.SetByGlobal(hitPos, Blocks.Air.DefaultState);
+                Logger.Info(this, $"Break at {globalHitPos}");
+                hitChunk.BlockLayer.SetByGlobal(globalHitPos, Blocks.Air.DefaultState);
             }
         }
         
         if (InputHandler.IsLongPressed(KeyCode.RightMouseButton))
         {
             if (ChunkWorld.TryTraceBlock(FlyingController.Position, FlyingController.Direction, 10,
-                    out BlockPos hitPos, out _, out var hitChunk,  out var hitFace))
+                    out BlockPos globalHitPos, out _, out var hitChunk,  out var hitFace))
             {
                 if (hitFace != null)
                 {
-                    var placePos = hitPos + hitFace.Value.Direction();
-                    Logger.Debug(this, $"place at {placePos}, {hitFace}");
-                    hitChunk.BlockLayer.SetByGlobal(placePos, Blocks.Cobblestone.DefaultState);
+                    var placePos = globalHitPos + hitFace.Value.Normal();
+                    if (!hitChunk.ContainsGlobalBlockPos(placePos))
+                    {
+                        if (!ChunkWorld.TryGetChunk(Chunk.ToChunkPos(placePos), out hitChunk))
+                            return;
+                    }
+                    Logger.Info(this, $"place at {placePos}, {hitFace}");
+                    hitChunk.BlockLayer.SetByGlobal(placePos, Blocks.Diorite.DefaultState);
                 }
             }
         }
@@ -222,6 +222,16 @@ public class App : AbstractDisposable, IApp
             _graphicApi.SetCursorMode(IGraphicApi.CursorMode.Normal);
         else if (InputHandler.IsPressed(_lockCursorBind))
             _graphicApi.SetCursorMode(IGraphicApi.CursorMode.Centered);
+
+        if (InputHandler.IsLongPressed(KeyCode.P))
+        {
+            Logger.Info(this, $"Look dir: {FlyingController.Direction}");
+        }
+        
+        if (InputHandler.IsLongPressed(KeyCode.C))
+            GraphicEngine.Fov = MathF.PI / 10;
+        else
+            GraphicEngine.Fov = MathF.PI / 2;
         
         // render
         GraphicEngine.Update();

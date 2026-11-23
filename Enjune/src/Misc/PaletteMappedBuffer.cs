@@ -50,7 +50,7 @@ public class PaletteMappedBuffer<T> where T : IEquatable<T>
     {
         get
         {
-            if ((uint)index >= Capacity)
+            if (checked((uint)index) >= Capacity)
                 throw new Exception($"index {index} is out of bound of capacity {Capacity}");
             
             var id = Read(_chunks, index, _paletteCapacity);
@@ -60,7 +60,7 @@ public class PaletteMappedBuffer<T> where T : IEquatable<T>
         }
         set
         {
-            if ((uint)index >= Capacity)
+            if (checked((uint)index) >= Capacity)
                 throw new Exception($"index {index} is out of bound of capacity {Capacity}");
             
             if (!_elementToId.TryGetValue(value, out var id))

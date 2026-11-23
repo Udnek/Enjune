@@ -29,30 +29,23 @@ public class ChunkRenderSystem : AppSystem
     {
         _query.ForEach((_, ref chunkComp, ref chunkGrx) =>
         {
-            if (chunkComp.ToBeUnloaded) 
+            if (chunkComp.Chunk.ToBeUnloaded) 
                 return;
             
             if (chunkGrx.PendingNeighbors > 0)
-            {
-                Logger.Debug(this, $"skipping {chunkComp.Chunk.Position}");
                 return;
-            }
 
             var chunk = chunkComp.Chunk;
             if (!(chunk.BlockLayer.IsDirty || chunkGrx.BlockSizeChanged)) 
                 return;
             
+            // cancel old
+            //App.ChunkMeshGenerator.EnqueueJobCancel(chunkGrx.GraphicId);
+            
             chunk.BlockLayer.IsDirty = false;
             chunkGrx.BlockSizeChanged = false;
 
             var pos = chunk.Position;
-
-            Chunk? GetChunk(ChunkPos offset)
-            {
-                App.ChunkWorld.TryGetChunk(pos + offset, out var gotChunk);
-                return gotChunk;
-            }
-
             var job = new ChunkMeshGenerator.Job
             {
                 TargetChunk = chunk,
@@ -68,6 +61,13 @@ public class ChunkRenderSystem : AppSystem
 
             // mesh generation
             App.ChunkMeshGenerator.Enqueue(chunkGrx.GraphicId, job);
+            return;
+
+            Chunk? GetChunk(ChunkPos offset)
+            {
+                App.ChunkWorld.TryGetChunk(pos + offset, out var gotChunk);
+                return gotChunk;
+            }
         });
         
         // pulling done and refitting
@@ -76,7 +76,7 @@ public class ChunkRenderSystem : AppSystem
             var pos = job.TargetChunk.Position;
             if (!App.ChunkWorld.TryGetChunkEntity(pos, out var entity))
             {
-                Logger.Warn(this, $"Created mesh for unloaded chunk: {pos}");
+                Logger.Info(this, $"Created mesh for unloaded chunk: {pos}");
                 continue;
             }
 
@@ -86,6 +86,13 @@ public class ChunkRenderSystem : AppSystem
                 Logger.Warn(this, $"Created mesh for chunk {entity} with {id} but real id is {grxComp.GraphicId}");
                 continue;
             }
+
+            if (grxComp.BlockSize != job.BlockSize)
+            {
+                Logger.Warn(this, $"Created mesh for chunk {pos} with LoD {job.BlockSize}, but actual is {grxComp.BlockSize}");
+                continue;
+            }
+            
             App.GraphicEngine.EnqueueChunkRefit(id, job.Model);
         }
     }

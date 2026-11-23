@@ -6,7 +6,7 @@ using OpenTK.Mathematics;
 namespace ExampleApp.Data;
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
-public struct PerVertex() : IPositionedVertex, ITexturedVertex
+public struct PerVertex() : IPositionedVertex<Vector3>, ITexturedVertex
 {
     [field: GraphicField(ShaderValuePrimitive.Vector3F, "pos")]
     public Vector3 Position { get; set; }

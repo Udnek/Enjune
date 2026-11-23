@@ -12,7 +12,7 @@ public static class BlockFaceExtensions
 {
     extension(BlockFace face)
     {
-        public Vector3i Direction()
+        public Vector3i Normal()
         {
             return face switch {
                 Up => (0, 1, 0),

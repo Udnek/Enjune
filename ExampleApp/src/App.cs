@@ -147,11 +147,11 @@ public class App : AbstractDisposable, IApp
         mesh.AddTriangle(
             new PerVertex(),
             new PerPrimitive(),
-            (0, 0, 0.5f), (10, 0, 0.5f), (10, 10, 0.5f), TextureQuad.Full);
+            new Vector3(0, 0, 0.5f), (10, 0, 0.5f), (10, 10, 0.5f), TextureQuad.Full);
         mesh.AddTriangle(
             new PerVertex(),
             new PerPrimitive() { Color = new Vector4(1, 1, 0, 1f) },
-            (0, 0, 0.5f), (10, 10, 0.5f), (0, 10, 0.5f), TextureQuad.Full);
+            new Vector3(0, 0, 0.5f), (10, 10, 0.5f), (0, 10, 0.5f), TextureQuad.Full);
         mesh.AddNgon(
             new PerPrimitive() { Color = (0f, 1, 1, 1) },
             new PerVertex() { Position = (0, 10, 0.5f), Color = (1, 0, 0, 1), Uv = (0, 0) },
@@ -168,7 +168,7 @@ public class App : AbstractDisposable, IApp
 
         mesh.Clear();
         mesh.AddQuad(new PerVertex(), new PerPrimitive(),
-            (-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0),
+            new Vector3(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0),
             TextureQuad.Full);
         
         if (GraphicApi.CreateRenderableMesh(mesh).GetIsFailed(out var screenMesh, out error))

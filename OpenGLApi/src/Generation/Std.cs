@@ -12,7 +12,7 @@ public abstract class Std
     
     private readonly Dictionary<Type, Error?> _cached = [];
 
-    protected abstract Error? CheckSize(int size, int maxAlign);
+    protected abstract Error? CheckSize(int structSize, int fieldsTotalSize, int maxAlign);
 
     public Error? Check<T>() where T : unmanaged
     {
@@ -69,7 +69,7 @@ public abstract class Std
         if (layout.Size < currentOffset)
             return $"size is to small to fit, must be at least {currentOffset}, got {layout.Size}";
         
-        var sizeErr = CheckSize(layout.Size, maxAlign);
+        var sizeErr = CheckSize(layout.Size, currentOffset, maxAlign);
         return sizeErr;
     }
 
@@ -88,23 +88,33 @@ public abstract class Std
         };
     }
     
-    
-    
+    private static int CeilDiv(int num, int denom) => (num + denom - 1) / denom;
+
     private sealed class Std430Impl : Std
     {
-        protected override Error? CheckSize(int size, int maxAlign)
+        protected override Error? CheckSize(int structSize, int fieldsTotalSize, int maxAlign)
         {
-            if (size % maxAlign == 0) return null;
-            return $"size % maxAlign must be 0, got size={size}, maxAlign={maxAlign}";
+            if (structSize % maxAlign != 0)
+                return $"size % maxAlign must be 0, got size={structSize}, maxAlign={maxAlign}";
+
+            var shouldBeSize = CeilDiv(fieldsTotalSize, maxAlign) * maxAlign;
+            if (shouldBeSize != structSize)
+                return $"size must be {shouldBeSize}, got size={structSize}";
+            
+            return null;
         }
     }
 
     private sealed class Std140Impl : Std
     {
-        protected override Error? CheckSize(int size, int maxAlign)
+        protected override Error? CheckSize(int structSize, int fieldsTotalSize, int maxAlign)
         {
-            if (size % 16 == 0) return null;
-            return $"size % 16 must be 0, got size={size}";
+            if (structSize % 16 != 0) 
+                return $"size % 16 must be 0, got size={structSize}";
+            var shouldBeSize = CeilDiv(fieldsTotalSize, 16) * 16;
+            if (shouldBeSize != structSize)
+                return $"size must be {shouldBeSize}, got size={structSize}";
+            return null;
         }
     }
 }

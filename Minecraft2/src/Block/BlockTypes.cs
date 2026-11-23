@@ -12,7 +12,7 @@ public class BlockTypes
     public readonly BlockType Air;
     public readonly BlockType Dirt;
     public readonly BlockType Grass;
-    public readonly BlockType Cobblestone;
+    public readonly BlockType Diorite;
     public readonly BlockType Snow;
     
     private readonly TextureArrayAssetLoader _assetLoader;
@@ -22,9 +22,10 @@ public class BlockTypes
         _assetLoader = assetLoader;
         Air = Register("air", new BlockType { Render = null, Collision = null });
         Dirt = Register("dirt", "Dirt.png");
+        Dirt.Render!.BaseColor = new Vector3(74/255f, 49/255f, 19/255f);
         Grass = Register("grass", "Grass.png");
-        Grass.Render!.BiomeColor = true;
-        Cobblestone = Register("cobblestone", "Cobblestone.png");
+        Grass.Render!.UseBiomeColor = true;
+        Diorite = Register("diorite", "Stone.png");
         Snow = Register("snow", "Snow.png");
     }
 

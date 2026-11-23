@@ -11,6 +11,10 @@ public class Chunk : IReadonlyChunk
 
     static Chunk()
     {
+        // horizontal dims must be equal
+        Trace.Assert(Size.X == Size.Z);
+        
+        // must be power of 2
         Trace.Assert(Size.X % 2 == 0);
         Trace.Assert(Size.Y % 2 == 0);
         Trace.Assert(Size.Z % 2 == 0);
@@ -21,6 +25,7 @@ public class Chunk : IReadonlyChunk
         Trace.Assert(Size.Z <= byte.MaxValue);
     }
 
+    public bool ToBeUnloaded = false;
     public ChunkPos Position { get; }
 
     IReadonlyChunkLayer<BlockState> IReadonlyChunk.BlockLayer => BlockLayer;

@@ -17,7 +17,6 @@ public static class GraphicChunkApi
         }
         
         vec4 process(Vertex vertex, out Varyings varyings) {
-            varyings.color = unpack(vertex.color).xyz / 255f;
             varyings.uv = vertex.uv;
             vec4 pos = unpack(vertex.pos);
             pos.w = 1;
@@ -35,7 +34,7 @@ public static class GraphicChunkApi
         }
         
         vec4 process(Varyings varyings, PerPrimitive perPrim) {
-            return vec4(varyings.color * unpack(perPrim.color)/255f, 1) * 
+            return vec4(unpack(perPrim.color)/255f, 1) * 
                     texture(block_tex, vec3(varyings.uv, perPrim.tex_idx));
         }
         """;
@@ -53,13 +52,11 @@ public static class GraphicChunkApi
     {
         [field: GraphicField(ShaderValuePrimitive.UInt, "pos")]
         public uint Position { get; set; }
-        [GraphicField(ShaderValuePrimitive.UInt, "color")]
-        public uint Color = uint.MaxValue; // white
         [field: GraphicField(ShaderValuePrimitive.Vector2F, "uv")]
         public Vector2 Uv { get; set; }
     }
     
-    [StructLayout(LayoutKind.Explicit, Size = 16)]
+    [StructLayout(LayoutKind.Explicit, Size = 8)]
     public struct Primitive()
     {
         [GraphicField(ShaderValuePrimitive.UInt, "color")]

@@ -9,7 +9,6 @@ namespace Minecraft2.Ecs.Component;
 public record struct ChunkComponent() : IComponent
 {
     public required Chunk Chunk { get; init; }
-    public bool ToBeUnloaded = false;
     
     public Identifier Id() => Identifier.Of(Program.Assembly, "chunk");
 }

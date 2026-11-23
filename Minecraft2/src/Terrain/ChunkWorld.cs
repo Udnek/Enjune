@@ -10,47 +10,52 @@ namespace Minecraft2.Terrain;
 [LogParams(logCallingMethod:true)]
 public class ChunkWorld
 {
-    private readonly Dictionary<ChunkPos, Entity> _loadedChunks = [];
-    private readonly HashSet<ChunkPos> _queuedForGeneration = [];
+    private readonly Dictionary<ChunkPos, (Entity Entity, Chunk Chunk)> _loadedChunks = [];
+    private const int MaxQueueSize = 32;
+    private readonly HashSet<ChunkPos> _queuedForGeneration = new(MaxQueueSize);
     private readonly App _app;
 
     public ChunkWorld(App app) => _app = app;
 
     /// <summary>
-    /// Queses chunk for loading if not already
+    /// Queses chunk for loading if not already. Returns false if queue is full, true otherwise
     /// </summary>
-    /// <returns></returns>
-    public void QueueLoading(ChunkPos chunkPos)
+    public bool QueueLoading(ChunkPos chunkPos)
     {
         // already loaded
         if (_loadedChunks.TryGetValue(chunkPos, out var alreadyLoaded))
         {
-            _app.World.ModifyEntityComponent<ChunkComponent>(alreadyLoaded, c => c with { ToBeUnloaded = false });
-            return;
+            alreadyLoaded.Chunk.ToBeUnloaded = false;
+            return true;
         }
         
         // already queued
         if (IsQueued(chunkPos))
-            return;
-
+            return false;
+        
+        // queue is too long
+        if (_queuedForGeneration.Count >= MaxQueueSize)
+            return true;
+        
         var chunk = new Chunk(chunkPos, new PaletteChunkLayer<BlockState>(chunkPos, _app.Blocks.Air.DefaultState));
         _queuedForGeneration.Add(chunkPos);
         _app.TerrainGenerator.Enqueue(chunkPos, chunk);
+        return true;
     }
 
     public void Unload(ChunkPos chunkPos)
     {
-        if (_loadedChunks.Remove(chunkPos, out var chunkEntity))
+        if (_loadedChunks.Remove(chunkPos, out var loaded))
         {
-            var chunkComp = _app.World.GetEntityComponent<ChunkComponent>(chunkEntity);
+            var chunkComp = _app.World.GetEntityComponent<ChunkComponent>(loaded.Entity);
             if (chunkComp is null)
             {
                 Logger.Warn(this, $"Chunk {chunkPos} doesn't have {Logger.GetTypeName<ChunkComponent>()}");
                 return;
             }
-            _app.World.RemoveEntityComponent<ChunkComponent>(chunkEntity);
+            _app.World.RemoveEntityComponent<ChunkComponent>(loaded.Entity);
             //_app.ChunkPool.Recycle(chunkComp.Value.Chunk);
-            Logger.Debug(this, $"Unloading {chunkPos} {chunkEntity}");
+            Logger.Debug(this, $"Unloading {chunkPos} {loaded}");
         }
         else if (_queuedForGeneration.Remove(chunkPos))
         {
@@ -62,7 +67,7 @@ public class ChunkWorld
     }
 
     /// <summary>
-    /// Tries to pull all generated chunks from TerrainGenerator
+    /// Pull all generated chunks from TerrainGenerator
     /// </summary>
     public void PullFromGenerator()
     {
@@ -77,7 +82,7 @@ public class ChunkWorld
             
             var entity = _app.World.AddEntity(new Entity.Assembly()
                 .AddComponent(new ChunkComponent { Chunk = chunk }));
-            _loadedChunks[pos] = entity;
+            _loadedChunks[pos] = (entity, chunk);
         }
         // cancelled
         while (_app.TerrainGenerator.TryDequeueCancelled(out var pos, out var chunk))
@@ -90,8 +95,12 @@ public class ChunkWorld
 
     public bool IsLoaded(ChunkPos chunkPos) => _loadedChunks.ContainsKey(chunkPos);
 
-    public bool TryGetChunkEntity(ChunkPos chunkPos, [MaybeNullWhen(false)] out Entity chunk) 
-        => _loadedChunks.TryGetValue(chunkPos, out chunk);
+    public bool TryGetChunkEntity(ChunkPos chunkPos, [MaybeNullWhen(false)] out Entity chunkEntity)
+    {
+        bool has = _loadedChunks.TryGetValue(chunkPos, out var loaded);
+        chunkEntity = loaded.Entity;
+        return has;
+    }
 
     public bool TryGetChunk(ChunkPos chunkPos, [MaybeNullWhen(false)] out Chunk chunk)
     {
@@ -114,13 +123,13 @@ public class ChunkWorld
     }
     
     public bool TryTraceBlock(Vector3 absRayOrigin, Vector3 dir, float maxDistance, 
-        [MaybeNullWhen(false)] out BlockPos hitBlockPos,
+        [MaybeNullWhen(false)] out BlockPos globalBlockPos,
         [MaybeNullWhen(false)] out BlockState? hitBlockState,
         [MaybeNullWhen(false)] out Chunk hitChunk,
         out BlockFace? hitBlockFace)
     {
         hitBlockState = null;
-        hitBlockPos = default;
+        globalBlockPos = default;
         hitBlockFace = null;
         hitChunk = null;
         
@@ -141,7 +150,7 @@ public class ChunkWorld
         if (block.Type.Collision != null && block.Type.Collision.Value.ContainsPoint(absRayOrigin - absBlockOrigin))
         {
             hitBlockState = block;
-            hitBlockPos = absBlockOrigin;
+            globalBlockPos = absBlockOrigin;
             hitChunk = chunk;
             return true;
         }
@@ -184,7 +193,7 @@ public class ChunkWorld
                 return false;
 
             hitBlockFace = BlockFace.FromDirection(stepDir).Opposite();
-            hitBlockPos = absBlockPos;
+            globalBlockPos = absBlockPos;
             hitBlockState = block;
             hitChunk = chunk;
             return true;

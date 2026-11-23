@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Enjune.Misc;
 using Enjune.Parallelism;
@@ -6,8 +7,19 @@ namespace Enjune.Logger;
 
 public static partial class Logger
 {
-    private static readonly ConcurrentWorker<uint, PrinterJob, Nothing> PrintWorker = new LoggerPrinter();
+    private static readonly LoggerPrinter PrintWorker = new();
     private static uint _messageCounter = 0;
+    private static bool _useCurrentThread = false;
+
+    /// <summary>
+    /// Gracefully stops parallel logger, but you are still able to use it
+    /// </summary>
+    public static void StopParallelWorker()
+    {
+        _useCurrentThread = true;
+        if (PrintWorker.HasStarted)
+            PrintWorker.Stop();
+    }
     
     public static bool IgnoreDebugLogs { get; set; } = true;
     
@@ -20,25 +32,19 @@ public static partial class Logger
     public static void Error(object author, object? msg, [CallerMemberName] string member = "") 
         => Print(author, member, $"{msg}; stacktrace: \n{Environment.StackTrace}", "ERR", false, ConsoleColor.Red);
     
-    public static void Debug(object author, object? msg, [CallerMemberName] string member = "")
-    {
-        if (IgnoreDebugLogs) return;
-        Print(author, member, msg, "DBG", true, ConsoleColor.Green);
-    }
+    [Conditional("DEBUG")]
+    public static void Debug(object author, object? msg, [CallerMemberName] string member = "") 
+        => Print(author, member, msg, "DBG", true, ConsoleColor.Green);
 
     private static void Print(object author, string member, object? msg, string severityType, bool isDebug, ConsoleColor? msgColor = null)
     {
         var domain = GetRegisteredDomainFor(author as Type ?? author.GetType()) ?? Domain.Default;
-        if (isDebug && !EnabledDebugDomains.Contains(domain))
+        if (IgnoreDebugLogs && isDebug && !EnabledDebugDomains.Contains(domain))
             return;
         
         var logParams = GetLogParams(author);
-        
-        if (!PrintWorker.HasStarted) 
-            PrintWorker.Start(1); //"LoggerPrinter"
-
         var msgId = Interlocked.Add(ref _messageCounter, 1);
-        PrintWorker.Enqueue(msgId, new PrinterJob
+        var job = new PrinterJob
         {
             Domain = domain,
             AuthorName = GetAuthorName(author, logParams?.Mtd ?? LogParamsAttribute.Method.FancyTypeToString),
@@ -47,6 +53,17 @@ public static partial class Logger
             Message = msg,
             SeverityType = severityType,
             MessageColor = msgColor
-        });
+        };
+
+        if (_useCurrentThread)
+        {
+            PrintWorker.PrintInCurrentThread(job);
+            return;
+        }
+        
+        if (!PrintWorker.HasStarted) 
+            PrintWorker.Start(1); //"LoggerPrinter"
+        
+        PrintWorker.Enqueue(msgId, job);
     }
 }

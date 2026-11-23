@@ -7,6 +7,7 @@ namespace Minecraft2.Terrain;
 
 public class ArrayChunkLayer<T> : AbstractChunkLayer<T>
 {
+    // todo rewrite using T[,,]
     private readonly T[] _data = new T[Chunk.Size.X * Chunk.Size.Y * Chunk.Size.Z];
 
     public ArrayChunkLayer(ChunkPos position, T fillWith) : base(position, fillWith) { }

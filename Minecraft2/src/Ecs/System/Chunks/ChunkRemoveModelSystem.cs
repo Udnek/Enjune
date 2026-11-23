@@ -23,7 +23,7 @@ public class ChunkRemoveModelSystem : AppSystem
     {
         _query.ForEach((entity, ref chunkComp, ref chunkGrx) =>
         {
-            if (!chunkComp.ToBeUnloaded) return;
+            if (!chunkComp.Chunk.ToBeUnloaded) return;
             
             // dequeuing from model generation
             if (App.ChunkMeshGenerator.IsEnqueued(chunkGrx.GraphicId))

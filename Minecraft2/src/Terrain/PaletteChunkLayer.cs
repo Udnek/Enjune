@@ -34,6 +34,7 @@ public class PaletteChunkLayer<T> : AbstractChunkLayer<T> where T : IEquatable<T
             Logger.Error(this, $"can not set: local {local} is out of bounds");
             return;
         }
+        IsDirty = true;
         _data[ToIndex(local)] = block;
     }
 }

@@ -3,6 +3,8 @@ using Enjune.Logger;
 using Enjune.Misc;
 using Minecraft2.Misc;
 using Minecraft2.Terrain;
+using OpenTK.Mathematics;
+using Utils = Minecraft2.Misc.Utils;
 
 namespace Minecraft2;
 
@@ -20,7 +22,7 @@ public class Program
         Logger.RegisterTypeToDomain(typeof(ChunkMeshGenerator), MeshDomain);
         Logger.RegisterTypeToDomain(typeof(BaseTerrainGenerator), TerrainDomain);
         Logger.RegisterTypeToDomain(typeof(RecyclingPool<>), PoolDomain);
-        Logger.IgnoreDebugLogs = false;
+        Logger.IgnoreDebugLogs = true;
         Logger.EnableDebugFor(TerrainDomain);
         Enjune.Enjune.Run(new App(), args);
     }

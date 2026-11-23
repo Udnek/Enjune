@@ -16,6 +16,17 @@ public class LoggerPrinter : ConcurrentWorker<uint, PrinterJob, Nothing>
 {
     protected override Nothing Work(PrinterJob job)
     {
+        PrintInCurrentThread(job);
+        while (TryDequeueDone(out _, out _))
+        {
+            // just dequeuing
+        }
+        
+        return Nothing.Instance;
+    }
+
+    public void PrintInCurrentThread(PrinterJob job)
+    {
         string time = DateTime.Now.ToString("HH:mm:ss.fff");
         
         PrintWithColor($"[{time}] ", null);
@@ -25,13 +36,6 @@ public class LoggerPrinter : ConcurrentWorker<uint, PrinterJob, Nothing>
             PrintWithColor($"{job.AuthorName}.{job.Member}: {job.Message ?? "null"}\n", job.MessageColor);
         else
             PrintWithColor($"{job.AuthorName}: {job.Message ?? "null"}\n", job.MessageColor);
-
-        while (TryDequeueDone(out _, out _))
-        {
-            // just dequeuing
-        }
-        
-        return Nothing.Instance;
     }
 
     private static void PrintWithColor(string text, ConsoleColor? color)

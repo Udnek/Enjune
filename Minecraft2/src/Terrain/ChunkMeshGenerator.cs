@@ -28,9 +28,8 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
     
     
     private readonly App _app = app;
-    private readonly BlockType _outOfBounds = app.Blocks.Cobblestone;
     
-    private static readonly Vector4 SideColor = System.Drawing.Color.FromArgb(255, 150, 150, 150).ToTk();
+    private static readonly Vector3 SideColor = System.Drawing.Color.FromArgb(255, 200, 200, 250).ToTk().Xyz;
     
     protected override Job Work(Job job)
     {
@@ -42,9 +41,12 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
         else
             GenerateLoD(job);
 
+        // var cs = Chunk.Size;
         // job.Model.GetMesh(PrimitiveTopology.Line)
-        //     .AddCuboid(new (), new (){ TextureIndex = 4 }, 
-        //         Position.Zero, Chunk.Size, TextureQuad.Full);
+        //     .AddHexahedron(new (), new (){ TextureIndex = 4 },
+        //         PackBytes(0, 0, 0), PackBytes(cs.X, 0, 0), PackBytes(cs.X, 0, cs.Z), PackBytes(0, 0, cs.Z),
+        //         PackBytes(0, cs.Y, 0), PackBytes(cs.X, cs.Y, 0), PackBytes(cs.X, cs.Y, cs.Z), PackBytes(0, cs.Y, cs.Z),
+        //         TextureQuad.Full);
         
         renderTimer.Stop();
         //Logger.Debug(this, $"Generated ({job.BlockSize}) {job.TargetChunk.Position} mesh in {renderTimer.ElapsedMilliseconds} ms");
@@ -54,8 +56,8 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool ShouldRenderFace(BlockState? adjacentBlock)
     {
-        if (adjacentBlock is null) return false; // facing unloaded chunk
-        return adjacentBlock.Value.Type.Render is null; // facing air-like
+        // facing unloaded chunk || facing air-like
+        return adjacentBlock is null || adjacentBlock.Value.Type.Render is null; 
     }
 
     private static BlockState? Sample(Job job, BlockPos locPos)
@@ -99,7 +101,9 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
                     var blockRender = job.TargetChunk.BlockLayer.GetByLocal((x, y, z)).Type.Render;
                     if (blockRender is null) continue;
                     
-                    var mainColor = blockRender.BiomeColor ? (0.3f, 0.6f, 0.2f, 1) : Vector4.One;
+                    var mainColor = blockRender.UseBiomeColor
+                        ? (94f / 255f, 164 / 255f, 10 / 255f)
+                        : blockRender.BaseColor;
                     var sideColor = mainColor * SideColor;
 
                     var mainPrim = new GraphicChunkApi.Primitive
@@ -124,8 +128,8 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
                     {
                         mesh.AddQuad(
                             new(), mainPrim,
-                            PackBytes(x, y+blockSize, z), PackBytes(x, y+blockSize, z+blockSize), 
-                            PackBytes(x+blockSize, y+blockSize, z+blockSize), PackBytes(x+blockSize, y+blockSize, z), 
+                            PackBytes(x, y+blockSize, z+blockSize), PackBytes(x+blockSize, y+blockSize, z+blockSize), 
+                            PackBytes(x+blockSize, y+blockSize, z), PackBytes(x, y+blockSize, z), 
                             TextureQuad.Full
                         );
                     }
@@ -134,8 +138,8 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
                     {
                         mesh.AddQuad(
                             new(), sidePrim,
-                            PackBytes(x, y, z), PackBytes(x, y+blockSize, z), 
-                            PackBytes(x+blockSize, y+blockSize, z), PackBytes(x+blockSize, y, z), 
+                            PackBytes(x+blockSize, y, z), PackBytes(x, y, z), 
+                            PackBytes(x, y+blockSize, z), PackBytes(x+blockSize, y+blockSize, z), 
                             TextureQuad.Full
                         );
                     }
@@ -164,8 +168,8 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
                     {
                         mesh.AddQuad(
                             new(), sidePrim,
-                            PackBytes(x+blockSize, y, z), PackBytes(x+blockSize, y+blockSize, z), 
-                            PackBytes(x+blockSize, y+blockSize, z+blockSize), PackBytes(x+blockSize, y, z+blockSize), 
+                            PackBytes(x+blockSize, y, z+blockSize), PackBytes(x+blockSize, y, z), 
+                            PackBytes(x+blockSize, y+blockSize, z), PackBytes(x+blockSize, y+blockSize, z+blockSize), 
                             TextureQuad.Full
                         );
                     }
@@ -174,7 +178,8 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
         }
     }
     
-    private BlockState? DownsampleNoCache(Job job, BlockPos pos, int blockSize)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private BlockState? Downsample(ref Job job, BlockPos pos, int blockSize)
     {
         for (int y = pos.Y+blockSize-1; y >= pos.Y; y--)
         {
@@ -185,42 +190,24 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
         }
 
         return _app.Blocks.Air.DefaultState;
-        
-        //return Sample(job, pos + BlockPos.One*(blockSize-1));
-        // int dirts = 0;
-        // for (int x = from.X; x < from.X+blockSize; x += 1)
-        // {
-        //     for (int y = from.Y; y < from.Y+blockSize; y += 1)
-        //     {
-        //         for (int z = from.Z; z < from.Z+blockSize; z += 1)
-        //         {
-        //             var blockType = Sample(job, (x, y, z));
-        //             if (blockType == _app.Blocks.Grass)
-        //                 return blockType;
-        //             if (blockType == _app.Blocks.Dirt)
-        //                 dirts += 1;
-        //         }
-        //     }
-        // }
-        //
-        // if (dirts > 0)
-        //     return _app.Blocks.Dirt;
-        // return _app.Blocks.Air;
     }
     
-    private BlockState? Downsample(Dictionary<BlockPos, BlockState?> cache, Job job, BlockPos from, int blockSize)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private BlockState? DownsampleAirBiased(ref Job job, BlockPos pos, int blockSize)
     {
-        // if (cache.TryGetValue(from, out var sample))
-        //     return sample;
+        for (int y = pos.Y; y < pos.Y + blockSize-1; y++)
+        {
+            var blockState = Sample(job, pos with {Y = y});
+            if (blockState is null || blockState.Value.Type.Render is null) 
+                return _app.Blocks.Air.DefaultState;
+        }
 
-        var sample = DownsampleNoCache(job, from, blockSize);
-        //cache[from] = sample;
-        return sample;
+        return Sample(job, pos with {Y = pos.Y + blockSize-1});
     }
     
     private void GenerateLoD(Job job)
     {
-        Dictionary<BlockPos, BlockState?> cache = [];
+        Dictionary<BlockPos, BlockState?> cache = null!;
         var blockSize = job.BlockSize;
         var mesh = job.Model.GetMesh(PrimitiveTopology.Triangle);
         var texture = TextureQuad.Full; // var texture = new TextureQuad
@@ -236,11 +223,13 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
             {
                 for (int z = 0; z < Chunk.Size.Z; z+=blockSize)
                 {
-                    var blockType = Downsample(cache, job, (x, y, z), blockSize);
+                    var blockType = Downsample(ref job, (x, y, z), blockSize);
                     var blockRender = blockType?.Type.Render;
                     if (blockRender is null) continue;
 
-                    var mainColor = blockRender.BiomeColor ? (0.3f, 0.6f, 0.2f, 1) : Vector4.One;
+                    var mainColor = blockRender.UseBiomeColor
+                        ? (94f / 255f, 164 / 255f, 10 / 255f)
+                        : blockRender.BaseColor;
                     var sideColor = mainColor * SideColor;
 
                     var mainPrim = new GraphicChunkApi.Primitive
@@ -251,67 +240,68 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
                     var sidePrim = mainPrim with { Color = PackColor(sideColor) };
                     
                     // bottom
-                    if (ShouldRenderFace(Downsample(cache, job, (x, y-blockSize, z), blockSize)))
+                    if (ShouldRenderFace(DownsampleAirBiased(ref job, (x, y-blockSize, z), blockSize)))
                     {
                         mesh.AddQuad(
-                            new(), mainPrim,
+                            new (), mainPrim,
                             PackBytes(x, y, z), PackBytes(x+blockSize, y, z), 
                             PackBytes(x+blockSize, y, z+blockSize), PackBytes(x, y, z+blockSize), 
-                            texture
+                            TextureQuad.Full
                         );
                     }
                     // top
-                    if (ShouldRenderFace(Downsample(cache, job, (x, y+blockSize, z), blockSize)))
+                    if (ShouldRenderFace(DownsampleAirBiased(ref job, (x, y+blockSize, z), blockSize)))
                     {
                         mesh.AddQuad(
                             new(), mainPrim,
-                            PackBytes(x, y+blockSize, z), PackBytes(x, y+blockSize, z+blockSize), 
-                            PackBytes(x+blockSize, y+blockSize, z+blockSize), PackBytes(x+blockSize, y+blockSize, z), 
-                            texture
+                            PackBytes(x, y+blockSize, z+blockSize), PackBytes(x+blockSize, y+blockSize, z+blockSize), 
+                            PackBytes(x+blockSize, y+blockSize, z), PackBytes(x, y+blockSize, z), 
+                            TextureQuad.Full
                         );
                     }
                     // xy -z
-                    if (ShouldRenderFace(Downsample(cache, job, (x, y, z-blockSize), blockSize)))
+                    if (ShouldRenderFace(DownsampleAirBiased(ref job, (x, y, z-blockSize), blockSize)))
                     {
                         mesh.AddQuad(
                             new(), sidePrim,
-                            PackBytes(x, y, z), PackBytes(x, y+blockSize, z), 
-                            PackBytes(x+blockSize, y+blockSize, z), PackBytes(x+blockSize, y, z), 
-                            texture
+                            PackBytes(x+blockSize, y, z), PackBytes(x, y, z), 
+                            PackBytes(x, y+blockSize, z), PackBytes(x+blockSize, y+blockSize, z), 
+                            TextureQuad.Full
                         );
                     }
                     // xy +z
-                    if (ShouldRenderFace(Downsample(cache, job, (x, y, z+blockSize), blockSize)))
+                    if (ShouldRenderFace(DownsampleAirBiased(ref job, (x, y, z+blockSize), blockSize)))
                     {
                         mesh.AddQuad(
                             new(), sidePrim,
                             PackBytes(x, y, z+blockSize), PackBytes(x+blockSize, y, z+blockSize), 
                             PackBytes(x+blockSize, y+blockSize, z+blockSize), PackBytes(x, y+blockSize, z+blockSize), 
-                            texture
+                            TextureQuad.Full
                         );
                     }
                     // yz -x
-                    if (ShouldRenderFace(Downsample(cache, job, (x-blockSize, y, z), blockSize)))
+                    if (ShouldRenderFace(DownsampleAirBiased(ref job, (x-blockSize, y, z), blockSize)))
                     {
                         mesh.AddQuad(
                             new(), sidePrim,
                             PackBytes(x, y, z), PackBytes(x, y, z+blockSize), 
                             PackBytes(x, y+blockSize, z+blockSize), PackBytes(x, y+blockSize, z), 
-                            texture
+                            TextureQuad.Full
                         );
                     }
                     // yz +x
-                    if (ShouldRenderFace(Downsample(cache, job, (x+blockSize, y, z), blockSize)))
+                    if (ShouldRenderFace(DownsampleAirBiased(ref job, (x+blockSize, y, z), blockSize)))
                     {
                         mesh.AddQuad(
                             new(), sidePrim,
-                            PackBytes(x+blockSize, y, z), PackBytes(x+blockSize, y+blockSize, z), 
-                            PackBytes(x+blockSize, y+blockSize, z+blockSize), PackBytes(x+blockSize, y, z+blockSize), 
-                            texture
+                            PackBytes(x+blockSize, y, z+blockSize), PackBytes(x+blockSize, y, z), 
+                            PackBytes(x+blockSize, y+blockSize, z), PackBytes(x+blockSize, y+blockSize, z+blockSize), 
+                            TextureQuad.Full
                         );
                     }
                 }
             }
         }
     }
+
 }

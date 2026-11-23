@@ -13,6 +13,21 @@ public class GraphicEngine
     private readonly App _app;
     private readonly IGraphicApi _grxApi;
 
+    public float Fov
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                UpdateProj();
+            }
+            else
+                field = value;
+        }
+    } = MathF.PI / 2f;
+    
     // chunks
     private readonly RecyclingPool<RenderableChunkModel> _chunkModelPool;
     private readonly Dictionary<Guid, (RenderableChunkModel Model, Matrix4 Transform)> _chunks = [];
@@ -97,13 +112,18 @@ public class GraphicEngine
         ], [0, 1, 2, 0, 2, 3], new GraphicScreenApi.Primitive());
         if (_grxApi.CreateRenderableMesh(screenMesh).GetIsFailed(out _screenMesh!, out error))
             return "can not create screen mesh: " + error;
-        
-        _projection = Matrix4.CreatePerspectiveFieldOfView(
-            MathF.PI / 2, (float) _app.InputHandler.WindowSize.X / _app.InputHandler.WindowSize.Y, 0.1f, 1000f);
+
+        UpdateProj();
         
         return null;
     }
 
+    private void UpdateProj()
+    {
+        _projection = Matrix4.CreatePerspectiveFieldOfView(
+            Fov, (float) _app.InputHandler.WindowSize.X / _app.InputHandler.WindowSize.Y, 0.1f, 1000f);
+    }
+    
     public uint AmountOfModelsCreated => _chunkModelPool.TotalCreated;
 
     private void ProceedCommands()
@@ -150,8 +170,7 @@ public class GraphicEngine
         if (inputHandler.WindowSizeChanged)
         {
             _screenTexture.Size = inputHandler.WindowSize;
-            _projection = Matrix4.CreatePerspectiveFieldOfView(
-                MathF.PI / 2, (float) inputHandler.WindowSize.X / inputHandler.WindowSize.Y, 0.1f, 1000f);
+            UpdateProj();
         }
         
         // setting uniforms
