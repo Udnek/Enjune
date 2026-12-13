@@ -41,12 +41,12 @@ public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGener
         else
             GenerateLoD(job);
 
-        // var cs = Chunk.Size;
-        // job.Model.GetMesh(PrimitiveTopology.Line)
-        //     .AddHexahedron(new (), new (){ TextureIndex = 4 },
-        //         PackBytes(0, 0, 0), PackBytes(cs.X, 0, 0), PackBytes(cs.X, 0, cs.Z), PackBytes(0, 0, cs.Z),
-        //         PackBytes(0, cs.Y, 0), PackBytes(cs.X, cs.Y, 0), PackBytes(cs.X, cs.Y, cs.Z), PackBytes(0, cs.Y, cs.Z),
-        //         TextureQuad.Full);
+        var cs = Chunk.Size;
+        job.Model.GetMesh(PrimitiveTopology.Line)
+            .AddHexahedron(new (), new (){ TextureIndex = 4 },
+                PackBytes(0, 0, 0), PackBytes(cs.X, 0, 0), PackBytes(cs.X, 0, cs.Z), PackBytes(0, 0, cs.Z),
+                PackBytes(0, cs.Y, 0), PackBytes(cs.X, cs.Y, 0), PackBytes(cs.X, cs.Y, cs.Z), PackBytes(0, cs.Y, cs.Z),
+                TextureQuad.Full);
         
         renderTimer.Stop();
         //Logger.Debug(this, $"Generated ({job.BlockSize}) {job.TargetChunk.Position} mesh in {renderTimer.ElapsedMilliseconds} ms");

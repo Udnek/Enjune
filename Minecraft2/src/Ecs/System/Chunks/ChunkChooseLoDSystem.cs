@@ -11,7 +11,7 @@ namespace Minecraft2.Ecs.System.Chunks;
 public class ChunkChooseLoDSystem : AppSystem
 {
     private static readonly int MaxLoDPowOf2 = (int) Math.Log2(Math.Min(Chunk.Size.X, Math.Min(Chunk.Size.Y, Chunk.Size.Z)));
-    private const int LoDChangeEveryNChunks = 10;
+    private const int LoDChangeEveryNChunks = 16;
 
     static ChunkChooseLoDSystem()
     {

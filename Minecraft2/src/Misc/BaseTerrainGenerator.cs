@@ -24,7 +24,7 @@ public class BaseTerrainGenerator : ConcurrentWorker<ChunkPos, Chunk, Chunk>
 
     protected override Chunk Work(Chunk chunk)
     {
-        var renderTimer = Stopwatch.StartNew();
+        var generationTime = Stopwatch.StartNew();
         var yOffset = chunk.Position.Y * Chunk.Size.Y;
         for (int blockX = 0; blockX < Chunk.Size.X; blockX++)
         {
@@ -50,8 +50,8 @@ public class BaseTerrainGenerator : ConcurrentWorker<ChunkPos, Chunk, Chunk>
                 }
             }
         }
-        renderTimer.Stop();
-        //Logger.Debug(this, $"Generated {chunk.Position} terrain in {renderTimer.ElapsedMilliseconds} ms");
+        generationTime.Stop();
+        //Logger.Debug(this, $"Generated {chunk.Position} terrain in {generationTime.ElapsedMilliseconds} ms");
         return chunk;
     }
 

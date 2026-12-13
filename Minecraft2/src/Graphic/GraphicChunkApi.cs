@@ -34,7 +34,7 @@ public static class GraphicChunkApi
         }
         
         vec4 process(Varyings varyings, PerPrimitive perPrim) {
-            return vec4(unpack(perPrim.color)/255f, 1) * 
+            return vec4(unpack(perPrim.color)/255.0, 1) * 
                     texture(block_tex, vec3(varyings.uv, perPrim.tex_idx));
         }
         """;

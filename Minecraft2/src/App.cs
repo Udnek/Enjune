@@ -110,7 +110,7 @@ public class App : AbstractDisposable, IApp
             PlayerEntity = World.AddEntity(new Entity.Assembly()
                 .AddComponent(new ChunkLoader
                 {
-                    HorizontalBlocksRadius = 500,
+                    HorizontalBlocksRadius = 1,
                     VerticalChunksRadius = 1
                 })
                 .AddComponent(new Transform()));
@@ -138,7 +138,7 @@ public class App : AbstractDisposable, IApp
         var logicThread = new Thread(() =>
         {
             Utils.RunTargetFpsLoopWhile(
-                20, 
+                60, 
                 () => IsRunning,
                 LogicCycle
             ); 

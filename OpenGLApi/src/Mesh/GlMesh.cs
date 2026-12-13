@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Enjune.Graphic.Api;
 using Enjune.Graphic.Modeling;
 using Enjune.Misc;
@@ -26,13 +27,15 @@ public class GlMesh<TPerVert, TPerPrim> : GlDisposable, IRenderableMesh<TPerVert
         _vaoVboDevice = vaoVboDevice;
         _fixedSize = fixedSize;
     }
-    
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool IsEmpty() => _vao == null || _ebo!.Count == 0;
+
     public void Render()
     {
-        if (_vao == null || _ebo!.Count == 0)
-            return;
+        if (IsEmpty()) return;
         
-        _vao.Bind();
+        _vao!.Bind();
         _vbo!.Bind();
         _ebo!.Bind();
         _ssbo!.Bind();

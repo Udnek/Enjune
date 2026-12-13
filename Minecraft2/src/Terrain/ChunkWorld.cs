@@ -11,7 +11,7 @@ namespace Minecraft2.Terrain;
 public class ChunkWorld
 {
     private readonly Dictionary<ChunkPos, (Entity Entity, Chunk Chunk)> _loadedChunks = [];
-    private const int MaxQueueSize = 32;
+    private const int MaxQueueSize = 10;
     private readonly HashSet<ChunkPos> _queuedForGeneration = new(MaxQueueSize);
     private readonly App _app;
 

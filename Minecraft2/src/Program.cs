@@ -21,9 +21,10 @@ public class Program
         Logger.RegisterNamespaceToDomain(Assembly, "", Mc2Domain);
         Logger.RegisterTypeToDomain(typeof(ChunkMeshGenerator), MeshDomain);
         Logger.RegisterTypeToDomain(typeof(BaseTerrainGenerator), TerrainDomain);
+        Logger.RegisterNamespaceToDomain(Assembly, nameof(Ecs.System.Chunks), TerrainDomain);
         Logger.RegisterTypeToDomain(typeof(RecyclingPool<>), PoolDomain);
         Logger.IgnoreDebugLogs = true;
-        Logger.EnableDebugFor(TerrainDomain);
+        //Logger.EnableDebugFor(TerrainDomain);
         Enjune.Enjune.Run(new App(), args);
     }
 }

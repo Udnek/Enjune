@@ -39,8 +39,10 @@ public class ChunkRenderSystem : AppSystem
             if (!(chunk.BlockLayer.IsDirty || chunkGrx.BlockSizeChanged)) 
                 return;
             
-            // cancel old
-            //App.ChunkMeshGenerator.EnqueueJobCancel(chunkGrx.GraphicId);
+            Logger.Debug(this, 
+                $"Rerendering chunk {chunk.Position} due to " +
+                $"{nameof(chunk.BlockLayer.IsDirty)}={chunk.BlockLayer.IsDirty} " +
+                $"{nameof(chunkGrx.BlockSizeChanged)}={chunkGrx.BlockSizeChanged}");
             
             chunk.BlockLayer.IsDirty = false;
             chunkGrx.BlockSizeChanged = false;
