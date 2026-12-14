@@ -11,36 +11,43 @@ namespace Minecraft2.Terrain;
 public class ChunkWorld
 {
     private readonly Dictionary<ChunkPos, (Entity Entity, Chunk Chunk)> _loadedChunks = [];
-    private const int MaxQueueSize = 10;
-    private readonly HashSet<ChunkPos> _queuedForGeneration = new(MaxQueueSize);
+    private readonly UniqueQueue<ChunkPos> _queuedForGeneration = new();
+    private const int MaxWorkerQueueSize = 5; //controls how many item are in ConcurrentWorker
     private readonly App _app;
 
     public ChunkWorld(App app) => _app = app;
 
     /// <summary>
-    /// Queses chunk for loading if not already. Returns false if queue is full, true otherwise
+    /// Queses chunk for loading if not already
     /// </summary>
-    public bool QueueLoading(ChunkPos chunkPos)
+    public void QueueLoading(ChunkPos chunkPos)
     {
         // already loaded
         if (_loadedChunks.TryGetValue(chunkPos, out var alreadyLoaded))
         {
             alreadyLoaded.Chunk.ToBeUnloaded = false;
-            return true;
+            return;
         }
         
         // already queued
         if (IsQueued(chunkPos))
-            return false;
+            return;
         
-        // queue is too long
-        if (_queuedForGeneration.Count >= MaxQueueSize)
-            return true;
+        _queuedForGeneration.Enqueue(chunkPos);
         
-        var chunk = new Chunk(chunkPos, new PaletteChunkLayer<BlockState>(chunkPos, _app.Blocks.Air.DefaultState));
-        _queuedForGeneration.Add(chunkPos);
-        _app.TerrainGenerator.Enqueue(chunkPos, chunk);
-        return true;
+        UpdateWorkerQueue();
+    }
+
+    private void UpdateWorkerQueue()
+    {
+        while (_app.TerrainGenerator.PendingJobsCount < MaxWorkerQueueSize)
+        {
+            if (!_queuedForGeneration.TryDequeue(out var chunkPos))
+                break;
+
+            var chunk = new Chunk(chunkPos, new PaletteChunkLayer<BlockState>(chunkPos, _app.Blocks.Air.DefaultState));
+            _app.TerrainGenerator.Enqueue(chunkPos, chunk);   
+        }
     }
 
     public void Unload(ChunkPos chunkPos)
@@ -57,12 +64,7 @@ public class ChunkWorld
             //_app.ChunkPool.Recycle(chunkComp.Value.Chunk);
             Logger.Debug(this, $"Unloading {chunkPos} {loaded}");
         }
-        else if (_queuedForGeneration.Remove(chunkPos))
-        {
-            _app.TerrainGenerator.EnqueueJobCancel(chunkPos);
-            Logger.Debug(this, $"Dequeuing generation of {chunkPos}");
-        }
-        else
+        else if (!_queuedForGeneration.Remove(chunkPos)) 
             Logger.Warn(this, $"Trying to unloaded {chunkPos}, but already unloaded");
     }
 
@@ -71,7 +73,6 @@ public class ChunkWorld
     /// </summary>
     public void PullFromGenerator()
     {
-        // done
         while (_app.TerrainGenerator.TryDequeueDone(out var pos, out var chunk))
         {
             if (!_queuedForGeneration.Remove(pos))
@@ -83,11 +84,6 @@ public class ChunkWorld
             var entity = _app.World.AddEntity(new Entity.Assembly()
                 .AddComponent(new ChunkComponent { Chunk = chunk }));
             _loadedChunks[pos] = (entity, chunk);
-        }
-        // cancelled
-        while (_app.TerrainGenerator.TryDequeueCancelled(out var pos, out var chunk))
-        {
-            
         }
     }
 
