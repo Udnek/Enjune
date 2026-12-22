@@ -12,7 +12,7 @@ using static Minecraft2.Misc.Utils;
 
 namespace Minecraft2.Terrain;
 
-public class ChunkMeshGenerator(App app) : ConcurrentWorker<Guid, ChunkMeshGenerator.Job, ChunkMeshGenerator.Job>
+public class ChunkMeshGenerator(App app) : ConcurrentWorkers<Guid, ChunkMeshGenerator.Job, ChunkMeshGenerator.Job>
 {
     public readonly record struct Job(
         IReadonlyChunk TargetChunk,

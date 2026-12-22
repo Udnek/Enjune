@@ -8,7 +8,7 @@ using OpenTK.Mathematics;
 
 namespace Minecraft2.Misc;
 
-public class BaseTerrainGenerator : ConcurrentWorker<ChunkPos, Chunk, Chunk>
+public class BaseTerrainGenerator : ConcurrentWorkers<ChunkPos, Chunk, Chunk>
 {
     private readonly FastNoiseLite.FastNoiseLite _noise;
     private readonly App _app;

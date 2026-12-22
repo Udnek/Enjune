@@ -31,10 +31,10 @@ public class Chunk : IReadonlyChunk
     IReadonlyChunkLayer<BlockState> IReadonlyChunk.BlockLayer => BlockLayer;
     public readonly PaletteChunkLayer<BlockState> BlockLayer;
     
-    public Chunk(ChunkPos pos, PaletteChunkLayer<BlockState> blockLayer)
+    public Chunk(ChunkPos pos, BlockState fillWithState)
     {
-        BlockLayer = blockLayer;
         Position = pos;
+        BlockLayer = new PaletteChunkLayer<BlockState>(pos, fillWithState);
     }
 
     public void Clear(BlockState air) => BlockLayer.Clear(air);

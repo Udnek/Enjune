@@ -10,7 +10,7 @@ namespace Enjune.Parallelism;
 /// Dispatches tasks between threads from PendingQueue and returns into DoneQueue
 /// </summary>
 [LogParams(logCallingMethod: true)]
-public abstract class ConcurrentWorker<TJobKey, TIn, TOut> : AbstractDisposable where TJobKey : IEquatable<TJobKey>
+public abstract class ConcurrentWorkers<TJobKey, TIn, TOut> : AbstractDisposable where TJobKey : IEquatable<TJobKey>
 {
     private int _maxParallelWorkers;
     

@@ -10,6 +10,7 @@ using Enjune.KitStart;
 using Enjune.KitStart.TAAL;
 using Enjune.Logger;
 using Enjune.Misc;
+using Enjune.Parallelism;
 using Minecraft2.Block;
 using Minecraft2.Ecs;
 using Minecraft2.Ecs.Component;
@@ -39,8 +40,8 @@ public class App : AbstractDisposable, IApp
     public ChunkWorld ChunkWorld { get; private set; } = null!;
     public Entity PlayerEntity { get; private set; }
     public RecyclingPool<ChunkModel> ChunkModelPool { get; private set; } = new(() => new ChunkModel());
-    public BaseTerrainGenerator TerrainGenerator { get; private set; } = null!;
-    public ChunkMeshGenerator ChunkMeshGenerator { get; private set; } = null!;
+    public ConcurrentBoss<ChunkPos, Chunk, Chunk> TerrainGenerator { get; private set; } = null!;
+    public ConcurrentBoss<Guid, ChunkMeshGenerator.Job, ChunkMeshGenerator.Job> ChunkMeshGenerator { get; private set; } = null!;
     public bool IsRunning { get; private set; } = true;
     public BlockTypes Blocks { get; private set; } = null!;
     
@@ -111,24 +112,21 @@ public class App : AbstractDisposable, IApp
                 .AddComponent(new ChunkLoader
                 {
                     HorizontalBlocksRadius = 1,
-                    VerticalChunksRadius = 1
+                    VerticalChunksRadius = 0
                 })
                 .AddComponent(new Transform()));
 
             Systems.AddTo(World, this);
         }
         
-        ChunkMeshGenerator = new ChunkMeshGenerator(this);
-        TerrainGenerator = new BaseTerrainGenerator(this);
+        ChunkMeshGenerator = new(5, 5, new ChunkMeshGenerator(this));
+        TerrainGenerator = new(5, 5,new BaseTerrainGenerator(this));
 
         var processors = Environment.ProcessorCount;
         Logger.Info(this, $"CPU cores: {processors}");
         ThreadPool.GetMaxThreads(out int workerThreads, out _);
         Logger.Info(this, $"{nameof(ThreadPool)} max worker threads: {workerThreads}");
         
-        // starting workers
-        TerrainGenerator.Start(5); // "TerrainGenerator"
-        ChunkMeshGenerator.Start(5); // "MeshGenerator"
         
         return null;
     }
@@ -138,7 +136,7 @@ public class App : AbstractDisposable, IApp
         var logicThread = new Thread(() =>
         {
             Utils.RunTargetFpsLoopWhile(
-                60, 
+                1, 
                 () => IsRunning,
                 LogicCycle
             ); 

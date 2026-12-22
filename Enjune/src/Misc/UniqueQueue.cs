@@ -18,10 +18,13 @@ public class UniqueQueue<T> where T : IEquatable<T> {
         return _set.Contains(item);
     }
 
-    public void Enqueue(T item) {
+    public bool Enqueue(T item) {
         if (_set.Add(item)) {
             _queue.Enqueue(item);
+            return true;
         }
+
+        return false;
     }
 
     public bool Remove(T item) => _set.Remove(item);

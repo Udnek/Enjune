@@ -12,7 +12,7 @@ public readonly record struct PrinterJob(
     string SeverityType,
     ConsoleColor? MessageColor);
 
-public class LoggerPrinter : ConcurrentWorker<uint, PrinterJob, Nothing>
+public class LoggerPrinter : ConcurrentWorkers<uint, PrinterJob, Nothing>
 {
     protected override Nothing Work(PrinterJob job)
     {

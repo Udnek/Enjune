@@ -48,11 +48,13 @@ public class ChunkLoadSystem : AppSystem
                 for (int y = -yRadius; y <= yRadius; y++)
                 {
                     relPos.Y = y;
-                    if (!chunkWorld.QueueLoading(center + relPos))
-                        return;
+                    chunkWorld.QueueLoading(center + relPos);
                 }
             }
         });
+        
+        // dispatching
+        chunkWorld.PushToGenerator();
         // pulling from generator
         chunkWorld.PullFromGenerator();
     }

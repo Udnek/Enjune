@@ -24,7 +24,7 @@ public class Program
         Logger.RegisterNamespaceToDomain(Assembly, nameof(Ecs.System.Chunks), TerrainDomain);
         Logger.RegisterTypeToDomain(typeof(RecyclingPool<>), PoolDomain);
         Logger.IgnoreDebugLogs = true;
-        //Logger.EnableDebugFor(TerrainDomain);
+        Logger.EnableDebugFor(TerrainDomain);
         Enjune.Enjune.Run(new App(), args);
     }
 }

@@ -62,7 +62,9 @@ public class ChunkRenderSystem : AppSystem
             };
 
             // mesh generation
-            App.ChunkMeshGenerator.Enqueue(chunkGrx.GraphicId, job);
+            App.ChunkMeshGenerator.TryRemoveFromBossQueue(chunkGrx.GraphicId, out var _);
+            var enqueued = App.ChunkMeshGenerator.TryEnqueue(chunkGrx.GraphicId, job);
+            Debug.Assert(enqueued);
             return;
 
             Chunk? GetChunk(ChunkPos offset)
@@ -72,26 +74,32 @@ public class ChunkRenderSystem : AppSystem
             }
         });
         
+        // pushing
+        App.ChunkMeshGenerator.DispatchJobs();
+        
         // pulling done and refitting
         while (App.ChunkMeshGenerator.TryDequeueDone(out Guid id, out var job))
         {
             var pos = job.TargetChunk.Position;
             if (!App.ChunkWorld.TryGetChunkEntity(pos, out var entity))
             {
-                Logger.Info(this, $"Created mesh for unloaded chunk: {pos}");
+                Logger.Info(this, $"Created mesh for unloaded chunk: {pos}; recycling");
+                App.ChunkModelPool.Recycle(job.Model);
                 continue;
             }
 
             var grxComp = _world.GetEntityComponent<ChunkGraphicComponent>(entity)!.Value;
-            if (grxComp.GraphicId != id)
-            {
-                Logger.Warn(this, $"Created mesh for chunk {entity} with {id} but real id is {grxComp.GraphicId}");
-                continue;
-            }
-
             if (grxComp.BlockSize != job.BlockSize)
             {
                 Logger.Warn(this, $"Created mesh for chunk {pos} with LoD {job.BlockSize}, but actual is {grxComp.BlockSize}");
+                continue;
+            }
+            
+            if (grxComp.GraphicId != id)
+            {
+                Logger.Warn(this,
+                    $"Created mesh for chunk {entity} with {id} but real id is {grxComp.GraphicId}; recycling");
+                App.ChunkModelPool.Recycle(job.Model);
                 continue;
             }
             
